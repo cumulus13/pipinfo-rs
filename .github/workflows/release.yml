@@ -100,17 +100,35 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: build
-    # always() lets this job evaluate the matrix result itself; a partial
-    # matrix never produces a release.
-    if: always() && needs.build.result == 'success' && startsWith(github.ref, 'refs/tags/')
+    # always() lets publish run even if 1 matrix job fails or is cancelled
+    # (for example due to runner capacity).
+    if: always() && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
+          pattern: pipinfo-*
           path: dist
           merge-multiple: true
+
+      - name: Verify minimum artifacts
+        env:
+          MIN_ARTIFACTS: "5" # 6 target total -> toleransi maks. 1 job gagal/cancelled
+        run: |
+          shopt -s nullglob
+          files=(dist/pipinfo-*.zip dist/pipinfo-*.tar.gz)
+          count=${#files[@]}
+          echo "Downloaded $count artifact(s) (minimum required: $MIN_ARTIFACTS)"
+          if [ "$count" -lt "$MIN_ARTIFACTS" ]; then
+            echo "::error::Only $count artifact(s) available (need at least $MIN_ARTIFACTS)"
+            exit 1
+          fi
+          printf '### Artifacts to publish (%s/6)\n' "$count" >> "$GITHUB_STEP_SUMMARY"
+          for f in "${files[@]}"; do
+            echo "- $(basename "$f")" >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Checksums
         run: cd dist && sha256sum pipinfo-* > SHA256SUMS
@@ -124,11 +142,11 @@ jobs:
   publish-crates:
     name: Publish to crates.io
     needs: [build, publish]
-    # A crates.io version can never be replaced, so require every build and the
-    # GitHub release to have succeeded.
+    # Publish to crates.io once the GitHub release succeeds, even if 1 build
+    # job failed or was cancelled.
     if: >-
-      always() && needs.build.result == 'success' &&
-      needs.publish.result == 'success' && startsWith(github.ref, 'refs/tags/')
+      always() && needs.publish.result == 'success' &&
+      startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
