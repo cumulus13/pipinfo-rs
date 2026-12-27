@@ -2,7 +2,9 @@ name: Release
 
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["v*"]
+  pull_request:
+    branches: [master]
   workflow_dispatch: # builds the archives without publishing
 
 permissions:
