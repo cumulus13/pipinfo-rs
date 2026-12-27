@@ -147,7 +147,7 @@ pub fn select_file<'a>(release: &'a Value, os: &str, arch: &str) -> Option<Relea
     for f in files(release) {
         let score =
             wheel_score(f.filename, os, arch).unwrap_or_else(|| u8::from(f.kind == "sdist"));
-        if best.as_ref().map_or(true, |(s, _)| score > *s) {
+        if best.as_ref().is_none_or(|(s, _)| score > *s) {
             best = Some((score, f));
         }
     }

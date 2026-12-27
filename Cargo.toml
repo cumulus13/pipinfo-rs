@@ -1,11 +1,11 @@
 [package]
 name = "pipinfo"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 authors = ["Hadi Cahyadi <cumulus13@gmail.com>"]
 description = "Fetch, inspect, download and check PyPI packages from the terminal"
 license = "MIT"
-repository = "https://github.com/cumulus13/pipinfo"
+repository = "https://github.com/cumulus13/pipinfo-rs"
 readme = "README.md"
 keywords = ["pypi", "python", "pip", "cli"]
 categories = ["command-line-utilities"]

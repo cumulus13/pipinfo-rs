@@ -123,7 +123,7 @@ pub fn render(text: &str) -> Vec<Line> {
         } else {
             inline(t, style::PLAIN)
         };
-        if rendered.is_empty() && out.last().map_or(true, Vec::is_empty) {
+        if rendered.is_empty() && out.last().is_none_or(Vec::is_empty) {
             continue;
         }
         out.push(rendered);

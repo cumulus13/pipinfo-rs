@@ -13,7 +13,7 @@ use crate::sha256;
 pub const USER_AGENT: &str = concat!(
     "pipinfo/",
     env!("CARGO_PKG_VERSION"),
-    " (+https://github.com/cumulus13/pipinfo)"
+    " (+https://github.com/cumulus13/pipinfo-rs)"
 );
 
 /// Upper bound for a metadata or index response.

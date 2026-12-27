@@ -22,7 +22,8 @@ Download an archive from the Releases page, verify it against `SHA256SUMS`,
 and put `pipinfo` on your `PATH`. Or build it:
 
 ```bash
-cargo install --path .
+cargo install pipinfo      # from crates.io, after the first release
+cargo install --path .     # from a checkout
 ```
 
 The Python tool also installed the aliases `pypinfo` and `pypi-info`. If you want them:
