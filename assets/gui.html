@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyPI Package Information Tool</title>
+<style>
+:root{--bg:#1e1f29;--panel:#282a36;--line:#44475a;--fg:#f8f8f2;--dim:#9aa0bf;--accent:#8be9fd}
+@media (prefers-color-scheme:light){:root{--bg:#f6f7fb;--panel:#fff;--line:#d5d8e6;--fg:#1e1f29;--dim:#5b6078;--accent:#0b62a4}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin-inline:auto}
+form,nav{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;min-width:180px}
+input,button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg)}
+button{cursor:pointer}
+nav{margin:12px 0}
+nav button[aria-selected=true]{border-color:var(--accent);color:var(--accent)}
+main{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-height:60vh;overflow:auto}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;font:14px/1.5 ui-monospace,monospace}
+table{border-collapse:collapse;width:100%}
+td,th{text-align:left;padding:5px 12px 5px 0;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word}
+a{color:var(--accent)}
+#status{color:var(--dim);margin:8px 0 0}
+</style>
+</head>
+<body>
+<form id="search">
+  <input id="name" placeholder="Enter package name (e.g. requests, beautifulsoup4)" autocomplete="off" aria-label="Package name">
+  <button>Search</button>
+</form>
+<nav id="tabs" role="tablist"></nav>
+<main id="view"></main>
+<p id="status" aria-live="polite">Alt+1..4 tabs · Ctrl+F search · Ctrl+R reload</p>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
+const link = url => {
+  if (!/^https?:\/\//i.test(url)) return el("span", url);
+  const a = el("a", url); a.href = url; a.rel = "noopener noreferrer"; a.target = "_blank"; return a;
+};
+const table = (rows, head) => {
+  const t = el("table");
+  if (head) { const tr = el("tr"); head.forEach(h => tr.append(el("th", h))); t.append(tr); }
+  for (const row of rows) {
+    const tr = el("tr");
+    for (const cell of row) { const td = el("td"); td.append(cell instanceof Node ? cell : String(cell)); tr.append(td); }
+    t.append(tr);
+  }
+  return t;
+};
+const size = n => { if (!n) return "0 B"; const u = ["B","KB","MB","GB"]; let i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++; } return n.toFixed(1) + " " + u[i]; };
+
+let data = null, current = 0;
+const tabs = [
+  ["1. Description", d => el("pre", d.info.description || d.info.summary || "No description")],
+  ["2. Basic Info", d => {
+    const i = d.info, box = el("div");
+    box.append(table([["Name", i.name], ["Version", i.version], ["Summary", i.summary], ["Author", i.author],
+      ["Author Email", i.author_email], ["Maintainer", i.maintainer], ["License", i.license_expression || i.license],
+      ["Python Requires", i.requires_python]].filter(r => r[1])));
+    box.append(el("h3", "Links"), table(Object.entries(i.project_urls || {}).map(([k, v]) => [k, link(String(v))])));
+    return box;
+  }],
+  ["3. Classifiers", d => table((d.info.classifiers || []).map(c => [c]))],
+  ["4. Recent Releases", d => {
+    const rows = Object.entries(d.releases || {}).filter(([, f]) => f.length)
+      .map(([v, f]) => [v, f.map(x => x.upload_time_iso_8601 || "").sort()[0], f.length, f.reduce((s, x) => s + (x.size || 0), 0)])
+      .sort((a, b) => b[1].localeCompare(a[1])).slice(0, 30)
+      .map(r => [r[0], r[1].slice(0, 10), r[2], size(r[3])]);
+    return table(rows, ["Version", "Released", "Files", "Size"]);
+  }],
+];
+
+function show(i) {
+  current = i;
+  [...$("tabs").children].forEach((b, j) => b.setAttribute("aria-selected", j === i));
+  $("view").replaceChildren(data ? tabs[i][1](data) : el("p", "No package loaded."));
+}
+
+let serial = 0;
+async function load(name) {
+  if (!name) return;
+  const mine = ++serial;
+  $("status").textContent = `Searching for package '${name}'...`;
+  let next = null, message;
+  try {
+    const r = await fetch("/api/package/" + encodeURIComponent(name));
+    const body = await r.json();
+    if (r.ok) { next = body; message = `Loaded '${body.info.name}'`; }
+    else message = body.error;
+  } catch (e) { message = "Request failed: " + e.message; }
+  if (mine !== serial) return;
+  data = next; show(current);
+  $("status").textContent = message;
+}
+
+tabs.forEach(([label], i) => {
+  const b = el("button", label); b.type = "button"; b.role = "tab"; b.onclick = () => show(i); $("tabs").append(b);
+});
+$("search").onsubmit = e => { e.preventDefault(); load($("name").value.trim()); };
+addEventListener("keydown", e => {
+  if (e.altKey && e.key >= "1" && e.key <= "4") { e.preventDefault(); show(e.key - 1); }
+  else if (e.ctrlKey && e.key === "f") { e.preventDefault(); $("name").select(); }
+  else if (e.ctrlKey && !e.altKey && e.key === "r") { e.preventDefault(); load($("name").value.trim()); }
+});
+$("name").value = decodeURIComponent(location.hash.slice(1)) || "pip";
+show(0);
+load($("name").value);
+</script>
+</body>
+</html>
