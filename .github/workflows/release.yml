@@ -141,12 +141,8 @@ jobs:
 
   publish-crates:
     name: Publish to crates.io
-    # needs: [build, publish]
-    # Publish to crates.io once the GitHub release succeeds, even if 1 build
-    # job failed or was cancelled.
-    if: >-
-      always() && needs.publish.result == 'success' &&
-      startsWith(github.ref, 'refs/tags/')
+    needs: publish
+    if: always() && needs.publish.result == 'success' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
