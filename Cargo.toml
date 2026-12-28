@@ -1,6 +1,6 @@
 [package]
 name = "pipinfo"
-version = "1.0.8"
+version = "1.0.9"
 edition = "2021"
 authors = ["Hadi Cahyadi <cumulus13@gmail.com>"]
 description = "Fetch, inspect, download and check PyPI packages from the terminal"
