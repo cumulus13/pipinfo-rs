@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6
+
+- Rewritten package description renderer: reStructuredText and Markdown,
+  chosen by `description_content_type`, with headings, code blocks, tables,
+  lists, quotes, admonitions and links; badges and HTML are removed
+- The 2000 character limit (without `--full`) now counts rendered text
+
 ## 1.0.1
 
 - Coloured version banner

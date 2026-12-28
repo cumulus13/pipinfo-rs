@@ -550,12 +550,11 @@ fn show_overview(package: &Package, last_only: bool, full: bool) {
 
     let description = text("description").trim();
     if description.len() > 100 {
-        let shown = if full {
-            description.to_string()
-        } else {
-            truncate(description, 2000)
-        };
-        print_panel("📖 Description", &markdown::render(&shown), style::CYAN);
+        let mut body = markdown::render(description, text("description_content_type"), width - 4);
+        if !full {
+            body = markdown::limit(body, 2000);
+        }
+        print_panel("📖 Description", &body, style::CYAN);
     }
 
     if releases.members().next().is_some() {
