@@ -141,7 +141,7 @@ jobs:
 
   publish-crates:
     name: Publish to crates.io
-    needs: [build, publish]
+    # needs: [build, publish]
     # Publish to crates.io once the GitHub release succeeds, even if 1 build
     # job failed or was cancelled.
     if: >-
